@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auto Notes & Summarizer</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <!-- PDF.js library for PDF parsing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- JSZip library for PPTX parsing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📚 Auto Notes & Summarizer</h1>
+            <p class="subtitle">Transform lengthy lectures and articles into intelligent summaries</p>
+        </header>
+
+        <div class="upload-section">
+            <div class="upload-box" id="uploadBox">
+                <div class="upload-content">
+                    <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <h3>Upload Files</h3>
+                    <p>Drop files here or click to browse</p>
+                    <p class="file-formats">Supports: Text (.txt), PDF (.pdf), PowerPoint (.pptx), Audio (.mp3, .wav, .m4a, .ogg, .webm)</p>
+                    <input type="file" id="fileInput" accept=".txt,.mp3,.wav,.m4a,.ogg,.webm,.pdf,.ppt,.pptx" multiple>
+                    <button class="browse-btn" onclick="document.getElementById('fileInput').click()">Browse Files</button>
+                </div>
+            </div>
+
+            <div class="input-options">
+                <div class="option-tabs">
+                    <button class="tab-btn active" data-tab="text">📝 Text Input</button>
+                    <button class="tab-btn" data-tab="audio">🎤 Audio Input</button>
+                </div>
+
+                <div class="tab-content active" id="textTab">
+                    <textarea id="textInput" placeholder="Paste your article or lecture transcript here..."></textarea>
+                    <button class="process-btn" id="processTextBtn">Generate Summary</button>
+                </div>
+
+                <div class="tab-content" id="audioTab">
+                    <div class="audio-recorder">
+                        <button class="record-btn" id="recordBtn">🎤 Start Recording</button>
+                        <div class="audio-status" id="audioStatus"></div>
+                        <audio id="audioPlayback" controls style="display: none; width: 100%; margin: 15px 0;"></audio>
+                        <button class="process-btn" id="processAudioBtn" style="display: none;">🎙️ Transcribe Audio</button>
+                        <p class="audio-info">Upload audio files to transcribe lectures and recordings. Works best with clear speech in Chrome/Edge browsers.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="processing-indicator" id="processingIndicator" style="display: none;">
+            <div class="spinner"></div>
+            <p>Processing content with advanced NLP...</p>
+        </div>
+
+        <div class="results-section" id="resultsSection" style="display: none;">
+            <div class="summary-header">
+                <h2>📊 Intelligent Summary</h2>
+                <button class="export-btn" id="exportBtn">Export Summary</button>
+            </div>
+
+            <div class="summary-stats">
+                <div class="stat">
+                    <span class="stat-label">Core Knowledge</span>
+                    <span class="stat-value" id="coreKnowledgeCount">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Context Layer</span>
+                    <span class="stat-value" id="contextLayerCount">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Cognitive Links</span>
+                    <span class="stat-value" id="cognitiveLinksCount">0</span>
+                </div>
+                <!-- <div class="stat">
+                    <span class="stat-label">Exam Questions</span>
+                    <span class="stat-value" id="examQuestionsCount">0</span>
+                </div> -->
+            </div>
+
+            <div class="summary-content">
+                <div class="summary-tabs">
+                    <button class="summary-tab-btn active" data-tab="core" id="tabCore">
+                        🧠 Core Knowledge
+                        <span class="tab-count" id="tabCoreCount">0</span>
+                    </button>
+                    <button class="summary-tab-btn" data-tab="context" id="tabContext">
+                        📚 Context Layer
+                        <span class="tab-count" id="tabContextCount">0</span>
+                    </button>
+                    <button class="summary-tab-btn" data-tab="links" id="tabLinks">
+                        🔗 Cognitive Links
+                        <span class="tab-count" id="tabLinksCount">0</span>
+                    </button>
+                    <!-- <button class="summary-tab-btn" data-tab="exam" id="tabExam">
+                        📝 Exam Questions
+                        <span class="tab-count" id="tabExamCount">0</span>
+                    </button> -->
+                </div>
+
+                <div class="summary-tab-content active" id="tabContentCore">
+                    <div class="summary-section">
+                        <h3 class="section-title">🧠 Core Knowledge Layer</h3>
+                        <p class="section-description">Fundamental concepts, key definitions, and essential knowledge points</p>
+                        <div class="points-container" id="coreKnowledge"></div>
+                    </div>
+                </div>
+
+                <div class="summary-tab-content" id="tabContentContext">
+                    <div class="summary-section">
+                        <h3 class="section-title">📚 Context Layer</h3>
+                        <p class="section-description">Background information, examples, applications, and contextual details</p>
+                        <div class="points-container" id="contextLayer"></div>
+                    </div>
+                </div>
+
+                <div class="summary-tab-content" id="tabContentLinks">
+                    <div class="summary-section">
+                        <h3 class="section-title">🔗 Cognitive Links Layer</h3>
+                        <p class="section-description">Connections to related topics, prerequisites, advanced concepts, and interdisciplinary links</p>
+                        <div class="links-container" id="cognitiveLinks"></div>
+                    </div>
+                </div>
+
+                <div class="summary-tab-content" id="tabContentExam">
+                    <!-- <div class="summary-section">
+                        <h3 class="section-title">📝 Important Exam Questions</h3>
+                        <p class="section-description">Key questions that might be asked in examinations based on this content</p>
+                        <div class="exam-questions-container" id="examQuestions"></div>
+                    </div> -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
+
